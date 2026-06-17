@@ -1,0 +1,29 @@
+# Uploads
+uploads/
+
+# Cache
+cache/
+
+# Logs
+logs/
+
+# Environment
+.env
+
+# VS Code
+.vscode/
+
+# OS files
+Thumbs.db
+.DS_Store
+
+/vendor/
+/node_modules/
+
+.env
+
+uploads/
+cache/
+logs/
+
+.vscode/
