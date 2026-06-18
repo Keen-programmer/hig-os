@@ -232,6 +232,7 @@ CREATE TABLE IF NOT EXISTS group_users (
     phone_verified_at DATETIME NULL,
     buyer_type VARCHAR(80) NULL,
     onboarding_completed TINYINT(1) NOT NULL DEFAULT 0,
+    single_buyer_enabled TINYINT(1) NOT NULL DEFAULT 0,
     account_status ENUM('Active', 'Suspended') NOT NULL DEFAULT 'Active',
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -241,6 +242,7 @@ CREATE TABLE IF NOT EXISTS group_users (
     KEY group_users_phone_verified_index (phone_verified),
     KEY group_users_buyer_type_index (buyer_type),
     KEY group_users_onboarding_completed_index (onboarding_completed),
+    KEY group_users_single_buyer_enabled_index (single_buyer_enabled),
     KEY group_users_account_status_index (account_status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -455,3 +457,79 @@ VALUES
     ('funding_complete', 'Funding complete for {{group_name}}', 'Congratulations {{recipient_name}},\n\nFunding for {{group_name}} has reached 100%. HIG admin will review payment completion and begin documentation processing.', 1),
     ('documentation_started', 'Documentation started for {{group_name}}', 'Hello {{recipient_name}},\n\nDocumentation processing has started for {{group_name}} on {{property_title}}.', 1)
 ON DUPLICATE KEY UPDATE template_key = VALUES(template_key);
+
+-- Single Buyer Dashboard / Turnkey Services Phase 1
+CREATE TABLE IF NOT EXISTS single_buyer_requests (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    buyer_id INT UNSIGNED NOT NULL,
+    request_type VARCHAR(80) NOT NULL,
+    title VARCHAR(190) NOT NULL,
+    preferred_location VARCHAR(190) NULL,
+    budget DECIMAL(15,2) NULL,
+    land_size VARCHAR(120) NULL,
+    property_type VARCHAR(80) NULL,
+    selected_property_id INT UNSIGNED NULL,
+    selected_design_id INT UNSIGNED NULL,
+    description TEXT NULL,
+    consultation_fee_amount DECIMAL(15,2) NULL,
+    consultation_fee_status VARCHAR(40) NOT NULL DEFAULT 'pending',
+    status VARCHAR(60) NOT NULL DEFAULT 'submitted',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY single_buyer_requests_buyer_id_index (buyer_id),
+    KEY single_buyer_requests_request_type_index (request_type),
+    KEY single_buyer_requests_status_index (status),
+    KEY single_buyer_requests_selected_property_id_index (selected_property_id),
+    KEY single_buyer_requests_selected_design_id_index (selected_design_id),
+    CONSTRAINT single_buyer_requests_buyer_id_foreign FOREIGN KEY (buyer_id) REFERENCES group_users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS turnkey_project_stages (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    request_id INT UNSIGNED NOT NULL,
+    stage_name VARCHAR(160) NOT NULL,
+    stage_order SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    status VARCHAR(40) NOT NULL DEFAULT 'pending',
+    progress_percentage TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    admin_note TEXT NULL,
+    started_at DATETIME NULL,
+    completed_at DATETIME NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY turnkey_project_stages_request_id_index (request_id),
+    KEY turnkey_project_stages_status_index (status),
+    CONSTRAINT turnkey_project_stages_request_id_foreign FOREIGN KEY (request_id) REFERENCES single_buyer_requests(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS buyer_project_documents (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    request_id INT UNSIGNED NOT NULL,
+    buyer_id INT UNSIGNED NOT NULL,
+    document_type VARCHAR(120) NOT NULL,
+    file_path VARCHAR(255) NOT NULL,
+    uploaded_by VARCHAR(40) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY buyer_project_documents_request_id_index (request_id),
+    KEY buyer_project_documents_buyer_id_index (buyer_id),
+    CONSTRAINT buyer_project_documents_request_id_foreign FOREIGN KEY (request_id) REFERENCES single_buyer_requests(id) ON DELETE CASCADE,
+    CONSTRAINT buyer_project_documents_buyer_id_foreign FOREIGN KEY (buyer_id) REFERENCES group_users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS turnkey_designs (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    title VARCHAR(190) NOT NULL,
+    property_type VARCHAR(80) NOT NULL,
+    bedrooms TINYINT UNSIGNED NULL,
+    description TEXT NULL,
+    estimated_build_cost DECIMAL(15,2) NULL,
+    image_path VARCHAR(255) NULL,
+    status VARCHAR(40) NOT NULL DEFAULT 'active',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY turnkey_designs_property_type_index (property_type),
+    KEY turnkey_designs_status_index (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -25,7 +25,7 @@ define('APP_ROOT', dirname(__DIR__));
 define('APP_ENV', getenv('APP_ENV') ?: 'production');
 
 $scriptDir = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? ''));
-$basePath = preg_replace('#/(pages|includes|ajax)$#', '', $scriptDir);
+$basePath = preg_replace('#/(pages|includes|ajax|single_buyer)$#', '', $scriptDir);
 $basePath = $basePath === '/' ? '' : rtrim($basePath, '/');
 
 define('BASE_URL', $basePath);
