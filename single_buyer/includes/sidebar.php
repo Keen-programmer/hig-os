@@ -3,9 +3,9 @@ $singleCurrentPage = basename($_SERVER['SCRIPT_NAME'] ?? '');
 $singleNav = [
     ['page' => 'dashboard.php', 'icon' => 'bi-grid-1x2-fill', 'label' => 'Overview'],
     ['page' => 'portfolio_investment.php', 'icon' => 'bi-graph-up-arrow', 'label' => 'Portfolio Investment'],
-    ['page' => 'turnkey_start.php', 'icon' => 'bi-house-heart', 'label' => 'Turnkey Development', 'matches' => ['turnkey_start.php', 'turnkey_custom_location.php', 'turnkey_own_land.php', 'turnkey_existing_land.php']],
+    ['page' => 'turnkey_start.php', 'icon' => 'bi-house-heart', 'label' => 'Turnkey Development', 'matches' => ['turnkey_start.php', 'turnkey_custom_location.php', 'turnkey_own_land.php', 'turnkey_existing_land.php', 'turnkey_available_lands.php', 'turnkey_land_details.php', 'turnkey_select_design.php']],
     ['page' => 'interior_finishing_request.php', 'icon' => 'bi-brush', 'label' => 'Interior Finishing'],
-    ['page' => 'project_tracker.php', 'icon' => 'bi-kanban', 'label' => 'Project Tracker'],
+    ['page' => 'project_tracker.php', 'icon' => 'bi-kanban', 'label' => 'Project Tracker', 'matches' => ['project_tracker.php', 'project_tracker_details.php']],
     ['page' => 'documents.php', 'icon' => 'bi-folder2-open', 'label' => 'Documents'],
     ['page' => 'profile.php', 'icon' => 'bi-person-circle', 'label' => 'Profile'],
 ];
@@ -21,7 +21,7 @@ $companyShortName = get_company_short_name($pdo ?? null);
                 <small>Single Buyer</small>
             </span>
         </a>
-        <button class="single-icon-button single-sidebar-toggle sidebar-close" type="button" data-single-sidebar-toggle aria-label="Toggle sidebar">
+        <button class="single-icon-button single-sidebar-toggle sidebar-toggle sidebar-close" type="button" data-sidebar-toggle aria-label="Toggle sidebar">
             <i class="bi bi-list"></i>
         </button>
     </div>

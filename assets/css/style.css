@@ -1044,6 +1044,450 @@ body.sidebar-collapsed .main-content {
     }
 }
 
+.admin-stage-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.admin-stage-grid-single {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.admin-stage-card {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+    padding: 18px;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    background: #ffffff;
+    box-shadow: 0 10px 28px rgba(16, 24, 40, 0.06);
+}
+
+.admin-stage-card.is-active {
+    border-color: rgba(37, 99, 235, 0.35);
+    box-shadow: 0 14px 34px rgba(37, 99, 235, 0.12);
+}
+
+.admin-stage-card.is-completed {
+    border-color: rgba(25, 135, 84, 0.26);
+    background: #fbfffd;
+}
+
+.admin-project-summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(220px, .8fr) minmax(220px, .8fr);
+    align-items: center;
+    gap: 18px;
+}
+
+.admin-project-summary h2 {
+    margin: 0 0 6px;
+    font-weight: 900;
+}
+
+.admin-project-summary p {
+    margin: 0;
+    color: #667085;
+}
+
+.admin-project-summary-meter,
+.admin-project-summary-current {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid #edf0f5;
+    border-radius: 14px;
+    background: #f8fafc;
+}
+
+.admin-project-summary-meter strong {
+    font-size: 2rem;
+    line-height: 1;
+}
+
+.admin-project-summary-current span,
+.admin-project-summary-meter small {
+    color: #667085;
+    font-weight: 800;
+}
+
+.admin-project-summary-current strong {
+    overflow-wrap: anywhere;
+}
+
+.admin-stage-focus {
+    display: grid;
+    gap: 18px;
+    padding: 24px;
+    border: 1px solid rgba(37, 99, 235, 0.28);
+    border-radius: 18px;
+    background:
+        linear-gradient(135deg, #ffffff, #f4f7ff),
+        #ffffff;
+    box-shadow: 0 18px 42px rgba(37, 99, 235, 0.12);
+}
+
+.admin-stage-focus-head,
+.admin-stage-focus-actions {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.admin-stage-focus h2 {
+    margin: 0;
+    font-size: clamp(1.45rem, 3vw, 2.1rem);
+    font-weight: 900;
+}
+
+.admin-stage-focus-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px;
+}
+
+.admin-stage-focus-grid > div {
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid #edf0f5;
+    border-radius: 14px;
+    background: #ffffff;
+}
+
+.admin-stage-focus-grid strong {
+    display: block;
+    margin-bottom: 8px;
+}
+
+.admin-stage-focus-grid p {
+    margin: 0;
+    color: #475467;
+}
+
+.admin-completed-stage-list {
+    display: grid;
+    gap: 12px;
+}
+
+.admin-stage-compact {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    padding: 16px;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    background: #ffffff;
+}
+
+.admin-stage-compact.is-completed {
+    border-color: rgba(25, 135, 84, 0.22);
+    background: #fbfffd;
+}
+
+.admin-stage-compact h3 {
+    margin: 8px 0 4px;
+    font-size: 1rem;
+    font-weight: 900;
+}
+
+.admin-stage-compact small {
+    color: #667085;
+    font-weight: 800;
+}
+
+.admin-stage-compact p {
+    margin: 8px 0 0;
+    color: #475467;
+}
+
+.admin-stage-compact-updates {
+    grid-column: 1 / -1;
+}
+
+.admin-pending-stage-list {
+    display: grid;
+    gap: 10px;
+    padding-top: 12px;
+}
+
+.admin-pending-stage-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1px solid #edf0f5;
+    border-radius: 12px;
+    background: #f8fafc;
+}
+
+.admin-pending-stage-row > div {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.admin-pending-stage-row strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-stage-card-head,
+.admin-stage-actions {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.admin-stage-card h3 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 800;
+}
+
+.admin-stage-note {
+    margin: 0;
+    color: #475467;
+}
+
+.admin-stage-meta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0;
+}
+
+.admin-stage-meta div {
+    padding: 10px;
+    border: 1px solid #edf0f5;
+    border-radius: 10px;
+    background: #f8fafc;
+}
+
+.admin-stage-meta dt {
+    color: #667085;
+    font-size: 0.78rem;
+    font-weight: 800;
+}
+
+.admin-stage-meta dd {
+    margin: 2px 0 0;
+    color: #101828;
+    font-weight: 800;
+}
+
+.admin-stage-actions form {
+    flex: 1 1 0;
+}
+
+.admin-stage-updates {
+    display: grid;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid #edf0f5;
+}
+
+.admin-stage-updates-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.admin-stage-update {
+    padding: 12px;
+    border: 1px solid #edf0f5;
+    border-radius: 12px;
+    background: #f8fafc;
+}
+
+.admin-stage-update span,
+.admin-stage-update small {
+    display: block;
+}
+
+.admin-stage-update span {
+    font-weight: 800;
+}
+
+.admin-stage-update small {
+    color: #667085;
+}
+
+.admin-stage-update p {
+    margin: 8px 0;
+    color: #475467;
+}
+
+.admin-stage-update-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+}
+
+.admin-stage-attachment-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #667085;
+    font-size: 0.82rem;
+    font-weight: 800;
+}
+
+.admin-stage-view-files {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.admin-stage-file-gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.admin-stage-image-tile {
+    display: block;
+    overflow: hidden;
+    aspect-ratio: 1;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: #f8fafc;
+}
+
+.admin-stage-image-tile img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
+
+.admin-stage-document-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+}
+
+.admin-stage-document-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: #ffffff;
+}
+
+.admin-stage-document-card i {
+    color: #dc3545;
+    font-size: 1.35rem;
+}
+
+.admin-stage-document-card span {
+    min-width: 0;
+    color: #344054;
+    font-weight: 800;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-stage-document-card .btn {
+    grid-column: 1 / -1;
+}
+
+.admin-stage-file-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.admin-stage-file-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 7px 10px;
+    border: 1px solid #d0d5dd;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #344054;
+    font-size: 0.82rem;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.admin-stage-file-pill:hover {
+    border-color: #2563eb;
+    color: #1d4ed8;
+}
+
+.admin-stage-file-pill i {
+    flex: 0 0 auto;
+}
+
+.single-progress-track {
+    height: 10px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #e5e7eb;
+}
+
+.single-progress-track > div {
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #2563eb, #079455);
+}
+
+@media (max-width: 991.98px) {
+    .admin-project-summary,
+    .admin-stage-focus-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-stage-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-stage-card-head,
+    .admin-stage-actions,
+    .admin-stage-updates-head,
+    .admin-stage-focus-head,
+    .admin-stage-focus-actions,
+    .admin-pending-stage-row {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .admin-stage-compact {
+        grid-template-columns: 1fr;
+        align-items: stretch;
+    }
+
+    .admin-stage-meta {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-pending-stage-row strong {
+        white-space: normal;
+    }
+}
+
 /* Premium SaaS UI layer */
 :root {
     --bg: #f7f8fb;
@@ -4345,5 +4789,549 @@ small,
     .notification-page-actions .btn,
     .notification-page-actions form {
         width: 100%;
+    }
+}
+
+/* Phase 4 Single Buyer milestone workflow */
+.admin-stage-workflow-card {
+    align-content: start;
+}
+
+.admin-next-action-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    border-color: rgba(37, 99, 235, 0.22) !important;
+}
+
+.admin-next-action-card h2 {
+    margin: 0 0 6px;
+}
+
+.admin-next-action-card .btn {
+    flex: 0 0 auto;
+}
+
+.admin-stage-badge-row,
+.admin-stage-actions,
+.admin-stage-detail-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.admin-stage-badge-row .badge {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+.admin-stage-progress-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.admin-stage-progress-summary > div {
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: #f8fafc;
+}
+
+.admin-stage-progress-summary span,
+.admin-stage-progress-summary strong {
+    display: block;
+}
+
+.admin-stage-progress-summary span {
+    color: #6b7280;
+    font-size: 0.76rem;
+    font-weight: 800;
+}
+
+.admin-stage-progress-summary strong {
+    margin-top: 4px;
+    color: #111827;
+    font-weight: 900;
+    overflow-wrap: anywhere;
+}
+
+.admin-stage-details {
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+}
+
+.admin-stage-detail-actions {
+    margin-top: 14px;
+}
+
+.admin-stage-detail-actions form {
+    flex: 0 1 auto;
+}
+
+.admin-stage-workflow-meta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.admin-stage-workflow-meta > div {
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: #f8fafc;
+}
+
+.admin-stage-workflow-meta span,
+.admin-stage-workflow-meta small {
+    display: block;
+    color: #6b7280;
+    font-size: 0.78rem;
+    font-weight: 800;
+}
+
+.admin-stage-workflow-meta strong {
+    display: block;
+    margin-top: 4px;
+    color: #111827;
+    font-weight: 900;
+    overflow-wrap: anywhere;
+}
+
+.admin-action-required-panel {
+    margin-top: 0;
+    border-color: rgba(217, 119, 6, 0.22) !important;
+}
+
+.admin-action-list {
+    display: grid;
+    gap: 10px;
+}
+
+.admin-action-row {
+    display: grid;
+    grid-template-columns: 10px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: #ffffff;
+    color: #111827;
+}
+
+.admin-action-row.is-unread {
+    border-color: rgba(37, 99, 235, 0.2);
+    background: #f2f6ff;
+}
+
+.admin-action-row strong,
+.admin-action-row small {
+    display: block;
+    overflow-wrap: anywhere;
+}
+
+.admin-action-row small,
+.admin-action-row em {
+    color: #6b7280;
+    font-size: 0.8rem;
+    font-style: normal;
+    font-weight: 750;
+}
+
+@media (max-width: 720px) {
+    .admin-stage-workflow-meta,
+    .admin-action-row,
+    .admin-stage-progress-summary {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-next-action-card,
+    .admin-stage-actions,
+    .admin-stage-detail-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .admin-next-action-card .btn,
+    .admin-stage-actions .btn,
+    .admin-stage-detail-actions .btn,
+    .admin-stage-detail-actions form {
+        width: 100%;
+    }
+}
+
+/* Focused Single Buyer stage workflow */
+.admin-summary-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.admin-summary-list span {
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #f8fafc;
+    color: #475467;
+    overflow-wrap: anywhere;
+}
+
+.admin-summary-list strong {
+    display: block;
+    color: #111827;
+    font-size: 0.76rem;
+    text-transform: uppercase;
+}
+
+.admin-stage-workflow-shell {
+    display: grid;
+    grid-template-columns: minmax(180px, .75fr) minmax(0, 1.8fr) minmax(180px, .75fr);
+    align-items: start;
+    gap: 18px;
+}
+
+.admin-stage-preview-card,
+.admin-current-stage-card {
+    min-width: 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #ffffff;
+    box-shadow: 0 10px 26px rgba(16, 24, 40, 0.06);
+}
+
+.admin-stage-preview-card {
+    display: grid;
+    gap: 10px;
+    padding: 16px;
+}
+
+.admin-stage-preview-card h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 900;
+    overflow-wrap: anywhere;
+}
+
+.admin-stage-preview-card p {
+    margin: 0;
+    color: #667085;
+    font-weight: 700;
+}
+
+.admin-stage-preview-head {
+    display: grid;
+    gap: 8px;
+}
+
+.admin-current-stage-card {
+    display: grid;
+    gap: 16px;
+    padding: 22px;
+    border-color: rgba(37, 99, 235, 0.28);
+}
+
+.admin-current-stage-head,
+.admin-current-actions,
+.admin-payment-review-box {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.admin-current-stage-head h2 {
+    margin: 0;
+    color: #111827;
+    font-size: 1.55rem;
+    font-weight: 900;
+    overflow-wrap: anywhere;
+}
+
+.admin-latest-update {
+    display: grid;
+    gap: 6px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #f8fafc;
+}
+
+.admin-latest-update span,
+.admin-latest-update small {
+    color: #667085;
+    font-size: 0.8rem;
+    font-weight: 800;
+}
+
+.admin-latest-update .admin-stage-update span {
+    color: #111827;
+    font-size: 1rem;
+    font-weight: 900;
+}
+
+.admin-latest-update .admin-stage-update small {
+    color: #667085;
+    font-size: 0.8rem;
+    font-weight: 800;
+}
+
+.admin-latest-update strong {
+    color: #111827;
+    font-weight: 900;
+    overflow-wrap: anywhere;
+}
+
+.admin-latest-update p,
+.admin-payment-review-box p {
+    margin: 0;
+    color: #475467;
+}
+
+.admin-current-primary {
+    flex: 1 1 auto;
+    max-width: 320px;
+}
+
+.admin-payment-review-box {
+    align-items: center;
+    flex-wrap: wrap;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #ffffff;
+}
+
+.stage-nav-actions {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 14px;
+    margin: 24px 0;
+    flex-wrap: wrap;
+}
+
+.stage-nav-btn {
+    min-width: 220px;
+    height: 46px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 14px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.admin-compact-stage-list {
+    display: grid;
+    gap: 10px;
+}
+
+.admin-compact-stage-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #f8fafc;
+}
+
+.admin-compact-stage-row strong,
+.admin-compact-stage-row small {
+    display: block;
+    overflow-wrap: anywhere;
+}
+
+.admin-compact-stage-row small {
+    color: #667085;
+    font-weight: 750;
+}
+
+.admin-compact-stage-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.admin-compact-stage-summary {
+    grid-column: 1 / -1;
+    padding-top: 10px;
+}
+
+.admin-pending-stages-modal .modal-header {
+    align-items: flex-start;
+}
+
+.admin-pending-stage-accordion {
+    display: grid;
+    gap: 10px;
+}
+
+.admin-pending-stage-item {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.admin-pending-stage-item .accordion-button {
+    gap: 14px;
+    background: #ffffff;
+}
+
+.admin-pending-stage-title {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.admin-pending-stage-title strong,
+.admin-pending-stage-summary span,
+.admin-pending-stage-existing strong {
+    overflow-wrap: anywhere;
+}
+
+.admin-pending-stage-title small,
+.admin-pending-stage-existing span,
+.admin-payment-choice small {
+    color: #667085;
+    font-size: 0.8rem;
+    font-weight: 750;
+}
+
+.admin-pending-stage-summary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-right: 12px;
+}
+
+.admin-pending-stage-existing {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.admin-pending-stage-existing > div {
+    display: grid;
+    gap: 4px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #f8fafc;
+}
+
+.admin-stage-payment-setup-form {
+    display: grid;
+    gap: 16px;
+}
+
+.admin-payment-choice-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.admin-payment-choice {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    min-height: 84px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #ffffff;
+    cursor: pointer;
+}
+
+.admin-payment-choice:has(input:checked) {
+    border-color: rgba(37, 99, 235, 0.55);
+    background: #eff6ff;
+}
+
+.admin-payment-choice span {
+    display: grid;
+    gap: 4px;
+}
+
+.admin-payment-required-fields {
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #ffffff;
+}
+
+.admin-stage-payment-setup-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+@media (max-width: 991.98px) {
+    .admin-summary-list,
+    .admin-stage-workflow-shell,
+    .admin-pending-stage-existing,
+    .admin-payment-choice-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-current-stage-head,
+    .admin-current-actions,
+    .admin-payment-review-box,
+    .admin-compact-stage-row {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .admin-compact-stage-row {
+        display: flex;
+    }
+
+    .admin-current-primary,
+    .admin-current-actions .btn,
+    .admin-current-actions .dropdown,
+    .admin-current-actions .dropdown-toggle,
+    .admin-payment-review-box .btn,
+    .admin-compact-stage-actions,
+    .admin-compact-stage-actions .btn,
+    .admin-stage-payment-setup-actions .btn {
+        width: 100%;
+        max-width: none;
+    }
+
+    .admin-stage-payment-setup-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+}
+
+@media (max-width: 576px) {
+    .stage-nav-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .stage-nav-btn {
+        width: 100%;
+    }
+
+    .admin-pending-stage-item .accordion-button,
+    .admin-pending-stage-summary {
+        align-items: flex-start;
+        flex-direction: column;
     }
 }

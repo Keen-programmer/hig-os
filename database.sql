@@ -144,6 +144,13 @@ CREATE TABLE IF NOT EXISTS properties (
     bedrooms TINYINT UNSIGNED NULL,
     bathrooms TINYINT UNSIGNED NULL,
     featured_image VARCHAR(255) NULL,
+    show_in_portfolio TINYINT(1) NOT NULL DEFAULT 0,
+    reservation_enabled TINYINT(1) NOT NULL DEFAULT 1,
+    reservation_duration_value INT NOT NULL DEFAULT 48,
+    reservation_duration_unit VARCHAR(20) NOT NULL DEFAULT 'hours',
+    reservation_expires_at DATETIME NULL,
+    reserved_by_buyer_id INT UNSIGNED NULL,
+    reserved_request_id INT UNSIGNED NULL,
     created_by INT UNSIGNED NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -152,6 +159,10 @@ CREATE TABLE IF NOT EXISTS properties (
     KEY properties_type_index (property_type),
     KEY properties_status_index (status),
     KEY properties_location_index (location),
+    KEY properties_show_in_portfolio_index (show_in_portfolio),
+    KEY properties_reserved_by_buyer_id_index (reserved_by_buyer_id),
+    KEY properties_reserved_request_id_index (reserved_request_id),
+    KEY properties_reservation_expires_at_index (reservation_expires_at),
     KEY properties_created_by_index (created_by),
     CONSTRAINT properties_created_by_foreign FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -472,8 +483,14 @@ CREATE TABLE IF NOT EXISTS single_buyer_requests (
     selected_design_id INT UNSIGNED NULL,
     description TEXT NULL,
     consultation_fee_amount DECIMAL(15,2) NULL,
+    consultation_fee_note TEXT NULL,
     consultation_fee_status VARCHAR(40) NOT NULL DEFAULT 'pending',
     status VARCHAR(60) NOT NULL DEFAULT 'submitted',
+    payment_status VARCHAR(40) NOT NULL DEFAULT 'pending',
+    payment_plan ENUM('full','staged') NOT NULL DEFAULT 'staged',
+    full_payment_status VARCHAR(40) NOT NULL DEFAULT 'pending',
+    full_payment_amount DECIMAL(15,2) NULL,
+    full_payment_note TEXT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
@@ -485,6 +502,49 @@ CREATE TABLE IF NOT EXISTS single_buyer_requests (
     CONSTRAINT single_buyer_requests_buyer_id_foreign FOREIGN KEY (buyer_id) REFERENCES group_users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS payment_settings (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    bank_name VARCHAR(190) NOT NULL,
+    account_name VARCHAR(190) NOT NULL,
+    account_number VARCHAR(80) NOT NULL,
+    payment_instruction TEXT NULL,
+    payment_type VARCHAR(80) NOT NULL DEFAULT 'Bank Transfer',
+    currency VARCHAR(10) NOT NULL DEFAULT 'NGN',
+    status ENUM('active','inactive') NOT NULL DEFAULT 'active',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY payment_settings_status_index (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS turnkey_agreements (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    request_id INT UNSIGNED NOT NULL,
+    buyer_id INT UNSIGNED NOT NULL,
+    admin_id INT UNSIGNED NULL,
+    agreement_title VARCHAR(190) NOT NULL,
+    agreement_note TEXT NULL,
+    scope_summary TEXT NULL,
+    project_duration VARCHAR(100) NULL,
+    admin_file_path VARCHAR(255) NOT NULL,
+    signed_file_path VARCHAR(255) NULL,
+    status VARCHAR(50) NOT NULL DEFAULT 'pending_admin_upload',
+    rejection_reason TEXT NULL,
+    uploaded_at DATETIME NULL,
+    signed_uploaded_at DATETIME NULL,
+    confirmed_at DATETIME NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY turnkey_agreements_request_id_unique (request_id),
+    KEY turnkey_agreements_buyer_id_index (buyer_id),
+    KEY turnkey_agreements_admin_id_index (admin_id),
+    KEY turnkey_agreements_status_index (status),
+    CONSTRAINT turnkey_agreements_request_id_foreign FOREIGN KEY (request_id) REFERENCES single_buyer_requests(id) ON DELETE CASCADE,
+    CONSTRAINT turnkey_agreements_buyer_id_foreign FOREIGN KEY (buyer_id) REFERENCES group_users(id) ON DELETE CASCADE,
+    CONSTRAINT turnkey_agreements_admin_id_foreign FOREIGN KEY (admin_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS turnkey_project_stages (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     request_id INT UNSIGNED NOT NULL,
@@ -492,6 +552,14 @@ CREATE TABLE IF NOT EXISTS turnkey_project_stages (
     stage_order SMALLINT UNSIGNED NOT NULL DEFAULT 0,
     status VARCHAR(40) NOT NULL DEFAULT 'pending',
     progress_percentage TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    stage_amount DECIMAL(15,2) NOT NULL DEFAULT 0,
+    stage_payment_description TEXT NULL,
+    payment_required TINYINT(1) NOT NULL DEFAULT 1,
+    stage_payment_status ENUM('pending','payment_submitted','payment_confirmed','not_required') NOT NULL DEFAULT 'not_required',
+    buyer_review_status ENUM('waiting','approved','clarification_requested') NOT NULL DEFAULT 'waiting',
+    buyer_review_note TEXT NULL,
+    buyer_reviewed_at DATETIME NULL,
+    admin_sent_for_review_at DATETIME NULL,
     admin_note TEXT NULL,
     started_at DATETIME NULL,
     completed_at DATETIME NULL,
@@ -501,6 +569,28 @@ CREATE TABLE IF NOT EXISTS turnkey_project_stages (
     KEY turnkey_project_stages_request_id_index (request_id),
     KEY turnkey_project_stages_status_index (status),
     CONSTRAINT turnkey_project_stages_request_id_foreign FOREIGN KEY (request_id) REFERENCES single_buyer_requests(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS project_approval_gates (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    request_id INT UNSIGNED NOT NULL,
+    stage_id INT UNSIGNED NULL,
+    gate_type VARCHAR(80) NOT NULL DEFAULT 'government_approval',
+    title VARCHAR(150) NOT NULL,
+    status VARCHAR(50) NOT NULL DEFAULT 'pending',
+    approval_reference VARCHAR(150) NULL,
+    approval_note TEXT NULL,
+    approval_file_path VARCHAR(255) NULL,
+    approved_at DATETIME NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY project_approval_gates_request_type_unique (request_id, gate_type),
+    KEY project_approval_gates_request_id_index (request_id),
+    KEY project_approval_gates_stage_id_index (stage_id),
+    KEY project_approval_gates_status_index (status),
+    CONSTRAINT project_approval_gates_request_id_foreign FOREIGN KEY (request_id) REFERENCES single_buyer_requests(id) ON DELETE CASCADE,
+    CONSTRAINT project_approval_gates_stage_id_foreign FOREIGN KEY (stage_id) REFERENCES turnkey_project_stages(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS buyer_project_documents (
@@ -532,4 +622,107 @@ CREATE TABLE IF NOT EXISTS turnkey_designs (
     PRIMARY KEY (id),
     KEY turnkey_designs_property_type_index (property_type),
     KEY turnkey_designs_status_index (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS single_buyer_request_notes (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    request_id INT UNSIGNED NOT NULL,
+    admin_id INT UNSIGNED NULL,
+    note TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY single_buyer_request_notes_request_id_index (request_id),
+    KEY single_buyer_request_notes_admin_id_index (admin_id),
+    CONSTRAINT single_buyer_request_notes_request_id_foreign FOREIGN KEY (request_id) REFERENCES single_buyer_requests(id) ON DELETE CASCADE,
+    CONSTRAINT single_buyer_request_notes_admin_id_foreign FOREIGN KEY (admin_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS single_buyer_activities (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    buyer_id INT UNSIGNED NOT NULL,
+    request_id INT UNSIGNED NULL,
+    activity_type VARCHAR(80) NOT NULL,
+    message TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY single_buyer_activities_buyer_id_index (buyer_id),
+    KEY single_buyer_activities_request_id_index (request_id),
+    CONSTRAINT single_buyer_activities_buyer_id_foreign FOREIGN KEY (buyer_id) REFERENCES group_users(id) ON DELETE CASCADE,
+    CONSTRAINT single_buyer_activities_request_id_foreign FOREIGN KEY (request_id) REFERENCES single_buyer_requests(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS portfolio_inquiries (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    buyer_id INT UNSIGNED NOT NULL,
+    request_id INT UNSIGNED NULL,
+    property_id INT UNSIGNED NOT NULL,
+    subject VARCHAR(190) NOT NULL,
+    message TEXT NOT NULL,
+    status VARCHAR(40) NOT NULL DEFAULT 'open',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY portfolio_inquiries_buyer_id_index (buyer_id),
+    KEY portfolio_inquiries_request_id_index (request_id),
+    KEY portfolio_inquiries_property_id_index (property_id),
+    CONSTRAINT portfolio_inquiries_buyer_id_foreign FOREIGN KEY (buyer_id) REFERENCES group_users(id) ON DELETE CASCADE,
+    CONSTRAINT portfolio_inquiries_request_id_foreign FOREIGN KEY (request_id) REFERENCES single_buyer_requests(id) ON DELETE SET NULL,
+    CONSTRAINT portfolio_inquiries_property_id_foreign FOREIGN KEY (property_id) REFERENCES properties(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS property_waitlist (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    property_id INT UNSIGNED NOT NULL,
+    buyer_id INT UNSIGNED NOT NULL,
+    request_id INT UNSIGNED NULL,
+    status VARCHAR(40) NOT NULL DEFAULT 'active',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY property_waitlist_property_buyer_unique (property_id, buyer_id),
+    KEY property_waitlist_property_id_index (property_id),
+    KEY property_waitlist_buyer_id_index (buyer_id),
+    KEY property_waitlist_request_id_index (request_id),
+    KEY property_waitlist_status_index (status),
+    CONSTRAINT property_waitlist_property_id_foreign FOREIGN KEY (property_id) REFERENCES properties(id) ON DELETE CASCADE,
+    CONSTRAINT property_waitlist_buyer_id_foreign FOREIGN KEY (buyer_id) REFERENCES group_users(id) ON DELETE CASCADE,
+    CONSTRAINT property_waitlist_request_id_foreign FOREIGN KEY (request_id) REFERENCES single_buyer_requests(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS project_stage_updates (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    request_id INT UNSIGNED NOT NULL,
+    stage_id INT UNSIGNED NOT NULL,
+    admin_id INT UNSIGNED NULL,
+    update_title VARCHAR(190) NOT NULL,
+    update_note TEXT NULL,
+    file_path VARCHAR(255) NULL,
+    file_type VARCHAR(40) NULL,
+    submission_hash VARCHAR(64) NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY project_stage_updates_request_id_index (request_id),
+    KEY project_stage_updates_stage_id_index (stage_id),
+    KEY project_stage_updates_admin_id_index (admin_id),
+    KEY project_stage_updates_submission_hash_index (submission_hash),
+    CONSTRAINT project_stage_updates_request_id_foreign FOREIGN KEY (request_id) REFERENCES single_buyer_requests(id) ON DELETE CASCADE,
+    CONSTRAINT project_stage_updates_stage_id_foreign FOREIGN KEY (stage_id) REFERENCES turnkey_project_stages(id) ON DELETE CASCADE,
+    CONSTRAINT project_stage_updates_admin_id_foreign FOREIGN KEY (admin_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS project_stage_update_files (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    update_id INT UNSIGNED NOT NULL,
+    request_id INT UNSIGNED NOT NULL,
+    stage_id INT UNSIGNED NOT NULL,
+    file_path VARCHAR(255) NOT NULL,
+    file_type VARCHAR(40) NOT NULL,
+    original_name VARCHAR(255) NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY project_stage_update_files_update_id_index (update_id),
+    KEY project_stage_update_files_request_id_index (request_id),
+    KEY project_stage_update_files_stage_id_index (stage_id),
+    CONSTRAINT project_stage_update_files_update_id_foreign FOREIGN KEY (update_id) REFERENCES project_stage_updates(id) ON DELETE CASCADE,
+    CONSTRAINT project_stage_update_files_request_id_foreign FOREIGN KEY (request_id) REFERENCES single_buyer_requests(id) ON DELETE CASCADE,
+    CONSTRAINT project_stage_update_files_stage_id_foreign FOREIGN KEY (stage_id) REFERENCES turnkey_project_stages(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

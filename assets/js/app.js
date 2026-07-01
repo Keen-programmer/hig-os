@@ -403,3 +403,25 @@ $(function () {
         fetchNotifications(null);
     })();
 });
+
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('form[data-prevent-double-submit]').forEach(function (form) {
+        form.addEventListener('submit', function (event) {
+            if (form.dataset.submitting === 'true') {
+                event.preventDefault();
+                return;
+            }
+
+            form.dataset.submitting = 'true';
+            var button = form.querySelector('button[type="submit"]');
+
+            if (!button) {
+                return;
+            }
+
+            button.disabled = true;
+            button.dataset.originalText = button.textContent;
+            button.textContent = 'Saving...';
+        });
+    });
+});

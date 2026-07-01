@@ -32,6 +32,10 @@ $formData = [
     'installment_available' => (int) $property['installment_available'],
     'installment_details' => $property['installment_details'] ?? '',
     'status' => $property['status'],
+    'show_in_portfolio' => (int) ($property['show_in_portfolio'] ?? 0),
+    'reservation_enabled' => (int) ($property['reservation_enabled'] ?? 1),
+    'reservation_duration_value' => (int) ($property['reservation_duration_value'] ?? 48),
+    'reservation_duration_unit' => (string) ($property['reservation_duration_unit'] ?? 'hours'),
     'size' => $property['size'] ?? '',
     'bedrooms' => $property['bedrooms'] ?? '',
     'bathrooms' => $property['bathrooms'] ?? '',
@@ -59,6 +63,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                      installment_available = :installment_available,
                      installment_details = :installment_details,
                      status = :status,
+                     show_in_portfolio = :show_in_portfolio,
+                     reservation_enabled = :reservation_enabled,
+                     reservation_duration_value = :reservation_duration_value,
+                     reservation_duration_unit = :reservation_duration_unit,
                      size = :size,
                      bedrooms = :bedrooms,
                      bathrooms = :bathrooms
@@ -75,11 +83,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'installment_available' => $formData['installment_available'],
                 'installment_details' => $formData['installment_details'] !== '' ? $formData['installment_details'] : null,
                 'status' => $formData['status'],
+                'show_in_portfolio' => $formData['show_in_portfolio'],
+                'reservation_enabled' => $formData['reservation_enabled'],
+                'reservation_duration_value' => $formData['reservation_duration_value'],
+                'reservation_duration_unit' => $formData['reservation_duration_unit'],
                 'size' => $formData['size'] !== '' ? $formData['size'] : null,
                 'bedrooms' => $formData['bedrooms'],
                 'bathrooms' => $formData['bathrooms'],
                 'id' => $propertyId,
             ]);
+
+            if ($formData['status'] !== 'Reserved') {
+                $clearReservationStatement = $pdo->prepare(
+                    'UPDATE properties
+                     SET reservation_expires_at = NULL,
+                         reserved_by_buyer_id = NULL,
+                         reserved_request_id = NULL
+                     WHERE id = :id'
+                );
+                $clearReservationStatement->execute(['id' => $propertyId]);
+            }
 
             if ($oldStatus !== $formData['status'] && in_array($formData['status'], ['Reserved', 'Sold'], true)) {
                 notify_all_admins(
@@ -217,6 +240,34 @@ require_once __DIR__ . '/../includes/header.php';
                         <input class="form-check-input" type="checkbox" role="switch" id="installment_available" name="installment_available" value="1" <?php echo (int) $formData['installment_available'] === 1 ? 'checked' : ''; ?>>
                         <label class="form-check-label fw-bold" for="installment_available">Installment available</label>
                     </div>
+                </div>
+                <div class="col-12">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" role="switch" id="show_in_portfolio" name="show_in_portfolio" value="1" <?php echo (int) $formData['show_in_portfolio'] === 1 ? 'checked' : ''; ?>>
+                        <label class="form-check-label fw-bold" for="show_in_portfolio">Show in Portfolio Investment</label>
+                    </div>
+                    <small class="text-muted">Only available land or plot records with this enabled appear to Single Buyer portfolio investors.</small>
+                </div>
+                <div class="col-12">
+                    <hr>
+                    <h3 class="fs-5 mb-3">Reservation Settings</h3>
+                </div>
+                <div class="col-12">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" role="switch" id="reservation_enabled" name="reservation_enabled" value="1" <?php echo (int) $formData['reservation_enabled'] === 1 ? 'checked' : ''; ?>>
+                        <label class="form-check-label fw-bold" for="reservation_enabled">Enable Reservation Timer</label>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="reservation_duration_value">Reservation Duration</label>
+                    <input class="form-control" type="number" min="1" id="reservation_duration_value" name="reservation_duration_value" value="<?php echo e((string) $formData['reservation_duration_value']); ?>">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="reservation_duration_unit">Duration Unit</label>
+                    <select class="form-select" id="reservation_duration_unit" name="reservation_duration_unit">
+                        <option value="hours" <?php echo $formData['reservation_duration_unit'] === 'hours' ? 'selected' : ''; ?>>Hours</option>
+                        <option value="days" <?php echo $formData['reservation_duration_unit'] === 'days' ? 'selected' : ''; ?>>Days</option>
+                    </select>
                 </div>
                 <div class="col-12">
                     <label class="form-label" for="installment_details">Installment Details</label>

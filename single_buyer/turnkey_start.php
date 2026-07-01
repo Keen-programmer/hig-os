@@ -20,7 +20,7 @@ $options = [
         'icon' => 'bi-buildings',
         'title' => 'Use HIG Available Land',
         'text' => 'I want to choose from HIG’s available lands and start a turnkey project.',
-        'url' => 'turnkey_existing_land.php',
+        'url' => 'turnkey_available_lands.php',
     ],
     [
         'icon' => 'bi-brush',

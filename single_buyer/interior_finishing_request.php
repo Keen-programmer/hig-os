@@ -5,7 +5,8 @@ $buyer = require_single_buyer_user($pdo);
 
 $errors = [];
 $success = '';
-$old = ['preferred_location' => '', 'property_type' => '', 'description' => ''];
+$formKey = 'single_buyer_interior_finishing';
+$old = ['preferred_location' => '', 'property_type' => '', 'description' => '', 'payment_plan' => ''];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $old = array_merge($old, $_POST);
@@ -14,12 +15,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($currentStage !== '') {
         $input['description'] = trim('Current stage: ' . $currentStage . "\n\n" . (string) ($_POST['description'] ?? ''));
     }
-    [$data, $errors] = single_buyer_validate_request($input, 'interior_finishing');
+    if (!validateFormToken($formKey, $_POST['form_token'] ?? null)) {
+        $errors[] = 'This form has already been submitted or expired. Please refresh and try again.';
+    } else {
+        [$data, $errors] = single_buyer_validate_request($input, 'interior_finishing');
+    }
 
     if ($errors === []) {
-        single_buyer_create_request($pdo, (int) $buyer['id'], $data);
-        $success = 'Interior finishing request submitted. HIG will review your property stage and next finishing work.';
-        $old = array_fill_keys(array_keys($old), '');
+        $requestId = single_buyer_create_request($pdo, (int) $buyer['id'], $data);
+        if ($requestId <= 0) {
+            $errors[] = 'This form has already been submitted or expired. Please refresh and try again.';
+        } else {
+            single_buyer_upload_documents($pdo, (int) $buyer['id'], $requestId, [
+                'property_images' => 'property_image',
+            ], $errors);
+        }
+
+        if ($errors === [] && $requestId > 0) {
+            invalidateFormToken($formKey);
+            set_flash_message('success', $data['payment_plan'] === 'full'
+                ? 'Your request has been received. HIG will review your project details and prepare the full payment cost for you. You will be notified once the amount is ready.'
+                : 'Your request has been submitted successfully.');
+            header('Location: ' . app_url('single_buyer/request_details.php?id=' . $requestId));
+            exit;
+        }
     }
 }
 
@@ -34,14 +53,15 @@ require_once __DIR__ . '/includes/header.php';
 <section class="single-panel">
     <?php if ($success !== ''): ?><div class="alert alert-success"><?php echo e($success); ?></div><?php endif; ?>
     <?php foreach ($errors as $error): ?><div class="alert alert-danger"><?php echo e($error); ?></div><?php endforeach; ?>
-    <form method="post" action="<?php echo e(app_url('single_buyer/interior_finishing_request.php')); ?>" class="single-form-grid">
+    <form method="post" action="<?php echo e(app_url('single_buyer/interior_finishing_request.php')); ?>" class="single-form-grid" enctype="multipart/form-data" data-prevent-double-submit>
+        <?php echo form_token_input($formKey); ?>
         <div class="single-form-section">
             <h2>Step 1: Property Information</h2>
             <label class="form-label" for="preferred_location">Where do you want this project?</label>
             <input class="form-control mb-3" id="preferred_location" name="preferred_location" value="<?php echo e((string) $old['preferred_location']); ?>" required>
             <small class="single-help">Enter the city, estate, district, or area you prefer.</small>
             <label class="form-label" for="property_type">What do you want to build?</label>
-            <select class="form-select" id="property_type" name="property_type">
+            <select class="form-select" id="property_type" name="property_type" required>
                 <option value="">Select building type</option>
                 <?php foreach (SINGLE_BUYER_PROPERTY_TYPES as $type): ?><option value="<?php echo e($type); ?>" <?php echo $old['property_type'] === $type ? 'selected' : ''; ?>><?php echo e($type); ?></option><?php endforeach; ?>
             </select>
@@ -60,8 +80,11 @@ require_once __DIR__ . '/includes/header.php';
         </div>
         <div class="single-form-section">
             <h2>Step 4: Upload Photos</h2>
-            <div class="single-upload-placeholder"><i class="bi bi-images"></i><span>Upload placeholder for site photos, rooms, fixtures, and finishing references.</span></div>
+            <label class="form-label" for="property_images">Property Images</label>
+            <input class="form-control" type="file" id="property_images" name="property_images[]" accept=".jpg,.jpeg,.png,.webp" multiple>
+            <small class="single-help">Upload clear property photos. JPG, PNG, and WEBP files only, 5MB each.</small>
         </div>
+        <?php render_single_buyer_payment_preference((string) ($old['payment_plan'] ?? 'staged')); ?>
         <div class="single-form-actions">
             <span class="single-muted">Step 5: Submit Request</span>
             <button class="btn btn-primary" type="submit"><i class="bi bi-send"></i> Submit Request</button>

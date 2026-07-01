@@ -5,16 +5,29 @@ $buyer = require_single_buyer_user($pdo);
 
 $errors = [];
 $success = '';
-$old = ['preferred_location' => '', 'budget' => '', 'land_size' => '', 'property_type' => '', 'description' => ''];
+$formKey = 'single_buyer_turnkey_custom_location';
+$old = ['preferred_location' => '', 'budget' => '', 'land_size' => '', 'property_type' => '', 'description' => '', 'payment_plan' => ''];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $old = array_merge($old, $_POST);
-    [$data, $errors] = single_buyer_validate_request($_POST, 'turnkey_custom_location');
+    if (!validateFormToken($formKey, $_POST['form_token'] ?? null)) {
+        $errors[] = 'This form has already been submitted or expired. Please refresh and try again.';
+    } else {
+        [$data, $errors] = single_buyer_validate_request($_POST, 'turnkey_custom_location');
+    }
 
     if ($errors === []) {
-        single_buyer_create_request($pdo, (int) $buyer['id'], $data);
-        $success = 'Turnkey request submitted successfully. HIG will review your preferred location and guide the next step.';
-        $old = array_fill_keys(array_keys($old), '');
+        $requestId = single_buyer_create_request($pdo, (int) $buyer['id'], $data);
+        if ($requestId <= 0) {
+            $errors[] = 'This form has already been submitted or expired. Please refresh and try again.';
+        } else {
+            invalidateFormToken($formKey);
+            set_flash_message('success', $data['payment_plan'] === 'full'
+                ? 'Your request has been received. HIG will review your project details and prepare the full payment cost for you. You will be notified once the amount is ready.'
+                : 'Your request has been submitted successfully.');
+            header('Location: ' . app_url('single_buyer/request_details.php?id=' . $requestId));
+            exit;
+        }
     }
 }
 
@@ -29,7 +42,8 @@ require_once __DIR__ . '/includes/header.php';
 <section class="single-panel">
     <?php if ($success !== ''): ?><div class="alert alert-success"><?php echo e($success); ?></div><?php endif; ?>
     <?php foreach ($errors as $error): ?><div class="alert alert-danger"><?php echo e($error); ?></div><?php endforeach; ?>
-    <form method="post" action="<?php echo e(app_url('single_buyer/turnkey_custom_location.php')); ?>" class="single-form-grid">
+    <form method="post" action="<?php echo e(app_url('single_buyer/turnkey_custom_location.php')); ?>" class="single-form-grid" data-prevent-double-submit>
+        <?php echo form_token_input($formKey); ?>
         <div class="single-form-section">
             <h2>Step 1: Project Location</h2>
             <label class="form-label" for="preferred_location">Where do you want this project?</label>
@@ -46,7 +60,7 @@ require_once __DIR__ . '/includes/header.php';
         <div class="single-form-section">
             <h2>Step 3: What do you want to build?</h2>
             <label class="form-label" for="property_type">What do you want to build?</label>
-            <select class="form-select" id="property_type" name="property_type">
+            <select class="form-select" id="property_type" name="property_type" required>
                 <option value="">Select building type</option>
                 <?php foreach (SINGLE_BUYER_PROPERTY_TYPES as $type): ?><option value="<?php echo e($type); ?>" <?php echo $old['property_type'] === $type ? 'selected' : ''; ?>><?php echo e($type); ?></option><?php endforeach; ?>
             </select>
@@ -58,6 +72,7 @@ require_once __DIR__ . '/includes/header.php';
             <small class="single-help">Share any extra details that will help HIG understand your request.</small>
             <textarea class="form-control" id="description" name="description" rows="6" placeholder="Describe your desired rooms, timeline, style, and must-have requirements."><?php echo e((string) $old['description']); ?></textarea>
         </div>
+        <?php render_single_buyer_payment_preference((string) ($old['payment_plan'] ?? 'staged')); ?>
         <div class="single-form-actions">
             <span class="single-muted">Step 5: Submit Request</span>
             <button class="btn btn-primary" type="submit"><i class="bi bi-send"></i> Submit Request</button>

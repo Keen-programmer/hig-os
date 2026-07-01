@@ -5,12 +5,14 @@ require_once __DIR__ . '/../includes/auth.php';
 require_auth();
 require_once __DIR__ . '/../includes/property_helpers.php';
 require_once __DIR__ . '/../includes/group_purchase_helpers.php';
+require_once __DIR__ . '/../includes/single_buyer_helpers.php';
 
 if (!$pdo instanceof PDO) {
     exit('Database connection failed. Please check your configuration.');
 }
 
 ensure_group_purchase_schema($pdo);
+ensure_single_buyer_schema($pdo);
 $propertyId = (int) ($_GET['id'] ?? 0);
 if ($propertyId > 0) {
     sync_property_status_from_group_purchase($pdo, $propertyId, (int) $_SESSION['user_id']);
@@ -27,6 +29,10 @@ $success = '';
 
 if (isset($_GET['updated']) && $_GET['updated'] === '1') {
     $success = 'Property updated successfully.';
+}
+
+if (isset($_GET['reservation_released']) && $_GET['reservation_released'] === '1') {
+    $success = 'Reservation released successfully.';
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -49,6 +55,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         $errors[] = 'Property could not be deleted.';
+    }
+
+    if ($action === 'release_reservation') {
+        if (single_buyer_release_property_reservation($pdo, $propertyId)) {
+            header('Location: ' . app_url('pages/property_view.php?id=' . $propertyId . '&reservation_released=1'));
+            exit;
+        }
+
+        $errors[] = 'Reservation could not be released.';
     }
 
     if ($action === 'set_featured') {
@@ -101,6 +116,9 @@ sync_property_status_from_group_purchase($pdo, $propertyId, (int) $_SESSION['use
 $property = get_property($pdo, $propertyId);
 $images = get_property_images($pdo, $propertyId);
 $activeGroupPurchase = get_active_group_purchase_for_property($pdo, $propertyId);
+$reservationSummary = single_buyer_property_reservation_summary($pdo, $propertyId);
+single_buyer_mark_portfolio_inquiries_reviewed($pdo, null, $propertyId);
+$portfolioInquiries = single_buyer_get_portfolio_inquiries($pdo, null, $propertyId);
 
 require_once __DIR__ . '/../includes/header.php';
 ?>
@@ -219,10 +237,50 @@ require_once __DIR__ . '/../includes/header.php';
                         <dd><?php echo (int) $property['installment_available'] === 1 ? 'Available' : 'Not available'; ?></dd>
                     </div>
                     <div>
+                        <dt>Portfolio Visibility</dt>
+                        <dd><?php echo (int) ($property['show_in_portfolio'] ?? 0) === 1 ? 'Visible to buyers' : 'Hidden from portfolio'; ?></dd>
+                    </div>
+                    <div>
+                        <dt>Reservation Timer</dt>
+                        <dd>
+                            <?php echo (int) ($reservationSummary['reservation_enabled'] ?? 1) === 1 ? 'Enabled' : 'Disabled'; ?>
+                            <?php if ((int) ($reservationSummary['reservation_enabled'] ?? 1) === 1): ?>
+                                (<?php echo (int) ($reservationSummary['reservation_duration_value'] ?? 48); ?> <?php echo e((string) ($reservationSummary['reservation_duration_unit'] ?? 'hours')); ?>)
+                            <?php endif; ?>
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>Reserved Buyer</dt>
+                        <dd><?php echo !empty($reservationSummary['reserved_buyer_name']) ? e((string) $reservationSummary['reserved_buyer_name']) : '-'; ?></dd>
+                    </div>
+                    <div>
+                        <dt>Reservation Expiry</dt>
+                        <dd><?php echo !empty($reservationSummary['reservation_expires_at']) ? e(date('M j, Y g:i A', strtotime((string) $reservationSummary['reservation_expires_at']))) : '-'; ?></dd>
+                    </div>
+                    <div>
+                        <dt>Linked Request</dt>
+                        <dd>
+                            <?php if (!empty($reservationSummary['reserved_request_id'])): ?>
+                                <a href="<?php echo e(app_url('pages/single_buyer_request_view.php?id=' . (int) $reservationSummary['reserved_request_id'])); ?>">#<?php echo (int) $reservationSummary['reserved_request_id']; ?></a>
+                            <?php else: ?>
+                                -
+                            <?php endif; ?>
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>Waitlist Count</dt>
+                        <dd><?php echo number_format((int) ($reservationSummary['waitlist_count'] ?? 0)); ?></dd>
+                    </div>
+                    <div>
                         <dt>Last Updated</dt>
                         <dd><?php echo e(date('M j, Y g:i A', strtotime($property['updated_at']))); ?></dd>
                     </div>
                 </dl>
+                <?php if (($property['status'] ?? '') === 'Reserved'): ?>
+                    <button class="btn btn-outline-warning mt-3" type="button" data-bs-toggle="modal" data-bs-target="#releaseReservationModal">
+                        <i class="bi bi-unlock"></i> Release Reservation
+                    </button>
+                <?php endif; ?>
                 <?php if (!empty($property['description'])): ?>
                     <div class="property-copy-block">
                         <h3>Description</h3>
@@ -244,6 +302,42 @@ require_once __DIR__ . '/../includes/header.php';
                     <p class="text-muted">No installment information recorded.</p>
                 <?php endif; ?>
             </div>
+        </section>
+
+        <section class="dashboard-panel module-panel">
+            <div class="section-heading">
+                <div>
+                    <span class="page-kicker">Land Inquiries</span>
+                    <h2>Buyer Land Inquiries</h2>
+                </div>
+                <span class="status-pill"><?php echo number_format(count($portfolioInquiries)); ?> messages</span>
+            </div>
+
+            <?php if ($portfolioInquiries === []): ?>
+                <p class="text-muted mb-0">No inquiry has been sent for this land yet.</p>
+            <?php else: ?>
+                <div class="single-admin-inquiry-list">
+                    <?php foreach ($portfolioInquiries as $inquiry): ?>
+                        <article class="border rounded-3 p-3 mb-2">
+                            <div class="d-flex justify-content-between gap-3 flex-wrap">
+                                <div>
+                                    <strong><?php echo e((string) ($inquiry['buyer_name'] ?: 'Buyer')); ?></strong>
+                                    <small class="d-block text-muted">
+                                        <?php echo e((string) ($inquiry['buyer_email'] ?: 'Email not available')); ?>
+                                        <?php echo !empty($inquiry['buyer_phone']) ? ' - ' . e((string) $inquiry['buyer_phone']) : ''; ?>
+                                    </small>
+                                </div>
+                                <div class="text-end">
+                                    <span class="badge <?php echo e(single_buyer_inquiry_status_badge_class((string) $inquiry['status'])); ?>"><?php echo e(ucwords(str_replace('_', ' ', (string) $inquiry['status']))); ?></span>
+                                    <small class="d-block text-muted"><?php echo e(date('M j, Y g:ia', strtotime((string) $inquiry['created_at']))); ?></small>
+                                </div>
+                            </div>
+                            <h3 class="fs-6 mt-3 mb-2"><?php echo e((string) $inquiry['subject']); ?></h3>
+                            <p class="mb-0"><?php echo nl2br(e((string) $inquiry['message'])); ?></p>
+                        </article>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
         </section>
 
         <section class="dashboard-panel module-panel">
@@ -324,6 +418,27 @@ require_once __DIR__ . '/../includes/header.php';
                         <form method="post" action="<?php echo e(app_url('pages/property_view.php?id=' . $propertyId)); ?>">
                             <input type="hidden" name="action" value="delete_property">
                             <button type="submit" class="btn btn-danger">Delete Property</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade" id="releaseReservationModal" tabindex="-1" aria-labelledby="releaseReservationModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 class="modal-title fs-5" id="releaseReservationModalLabel">Release reservation?</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        Are you sure you want to release this reservation?
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <form method="post" action="<?php echo e(app_url('pages/property_view.php?id=' . $propertyId)); ?>">
+                            <input type="hidden" name="action" value="release_reservation">
+                            <button type="submit" class="btn btn-warning">Release Reservation</button>
                         </form>
                     </div>
                 </div>

@@ -217,18 +217,32 @@ function resolve_notification_link(array $notification, string $audience): strin
     $relatedId = (int) ($notification['related_id'] ?? 0);
 
     if ($relatedId <= 0) {
-        return $audience === 'buyer' ? 'pages/group_notifications.php' : 'pages/notifications.php';
+        return match ($audience) {
+            'buyer' => 'pages/group_notifications.php',
+            'single_buyer' => 'single_buyer/notifications.php',
+            default => 'pages/notifications.php',
+        };
+    }
+
+    if ($audience === 'single_buyer') {
+        return match ($relatedType) {
+            'single_buyer_request' => 'single_buyer/project_tracker_details.php?id=' . $relatedId,
+            'group_purchase' => 'pages/group_application_view.php?id=' . $relatedId,
+            default => 'single_buyer/notifications.php',
+        };
     }
 
     if ($audience === 'buyer') {
         return match ($relatedType) {
             'group_purchase' => 'pages/group_application_view.php?id=' . $relatedId,
+            'single_buyer_request' => 'single_buyer/project_tracker_details.php?id=' . $relatedId,
             default => 'pages/group_notifications.php',
         };
     }
 
     return match ($relatedType) {
         'group_purchase' => 'pages/group_purchase_view.php?id=' . $relatedId,
+        'single_buyer_request' => 'pages/single_buyer_request_view.php?id=' . $relatedId,
         'property' => 'pages/property_view.php?id=' . $relatedId,
         'lead' => 'pages/lead_view.php?id=' . $relatedId,
         'group_user' => 'pages/group_user_view.php?id=' . $relatedId,

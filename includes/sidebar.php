@@ -4,12 +4,14 @@ $currentPage = basename($_SERVER['SCRIPT_NAME'] ?? '');
 $leadPages = ['leads.php', 'lead_create.php', 'lead_view.php', 'lead_edit.php'];
 $propertyPages = ['properties.php', 'property_create.php', 'property_view.php', 'property_edit.php'];
 $groupPurchasePages = ['group_purchases.php', 'group_purchase_create.php', 'group_purchase_view.php', 'group_join.php'];
-$settingsPages = ['settings.php', 'email_templates.php', 'notifications.php'];
+$singleBuyerPages = ['single_buyer_requests.php', 'single_buyer_request_view.php'];
+$settingsPages = ['settings.php', 'email_templates.php', 'notifications.php', 'payment_settings.php'];
 $settingsTab = (string) ($_GET['tab'] ?? 'general');
 $isLeadSection = in_array($currentPage, $leadPages, true);
 $isPipelineSection = in_array($currentPage, ['pipeline.php'], true);
 $isPropertySection = in_array($currentPage, $propertyPages, true);
 $isGroupPurchaseSection = in_array($currentPage, $groupPurchasePages, true);
+$isSingleBuyerSection = in_array($currentPage, $singleBuyerPages, true);
 $isSettingsSection = in_array($currentPage, $settingsPages, true);
 $companyName = get_company_name($pdo ?? null);
 $companyShortName = get_company_short_name($pdo ?? null);
@@ -74,6 +76,14 @@ $adminName = (string) ($_SESSION['name'] ?? 'Admin');
         <a class="sidebar-link <?php echo $isGroupPurchaseSection ? 'active' : ''; ?>" href="<?php echo e(app_url('pages/group_purchases.php')); ?>">
             <i class="bi bi-people-fill"></i>
             <span>Group Purchases</span>
+        </a>
+        <a class="sidebar-link <?php echo $isSingleBuyerSection ? 'active' : ''; ?>" href="<?php echo e(app_url('pages/single_buyer_requests.php')); ?>">
+            <i class="bi bi-person-workspace"></i>
+            <span>Single Buyer Requests</span>
+        </a>
+        <a class="sidebar-link <?php echo $currentPage === 'payment_settings.php' ? 'active' : ''; ?>" href="<?php echo e(app_url('admin/payment_settings.php')); ?>">
+            <i class="bi bi-bank"></i>
+            <span>Payment Settings</span>
         </a>
         <div class="sidebar-group">
             <button class="sidebar-link sidebar-dropdown-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#settingsMenu" aria-expanded="<?php echo $isSettingsSection ? 'true' : 'false'; ?>" aria-controls="settingsMenu">

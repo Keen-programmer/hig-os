@@ -47,6 +47,12 @@ function ensure_property_schema(PDO $pdo): void
             bedrooms TINYINT UNSIGNED NULL,
             bathrooms TINYINT UNSIGNED NULL,
             featured_image VARCHAR(255) NULL,
+            reservation_enabled TINYINT(1) NOT NULL DEFAULT 1,
+            reservation_duration_value INT NOT NULL DEFAULT 48,
+            reservation_duration_unit VARCHAR(20) NOT NULL DEFAULT 'hours',
+            reservation_expires_at DATETIME NULL,
+            reserved_by_buyer_id INT UNSIGNED NULL,
+            reserved_request_id INT UNSIGNED NULL,
             created_by INT UNSIGNED NULL,
             created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
             updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -91,6 +97,108 @@ function ensure_property_schema(PDO $pdo): void
             CONSTRAINT property_leads_lead_id_foreign FOREIGN KEY (lead_id) REFERENCES leads(id) ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
     );
+
+    ensure_property_column($pdo, 'properties', 'show_in_portfolio', 'TINYINT(1) NOT NULL DEFAULT 0 AFTER featured_image');
+    ensure_property_column($pdo, 'properties', 'reservation_enabled', 'TINYINT(1) NOT NULL DEFAULT 1 AFTER show_in_portfolio');
+    ensure_property_column($pdo, 'properties', 'reservation_duration_value', 'INT NOT NULL DEFAULT 48 AFTER reservation_enabled');
+    ensure_property_column($pdo, 'properties', 'reservation_duration_unit', "VARCHAR(20) NOT NULL DEFAULT 'hours' AFTER reservation_duration_value");
+    ensure_property_column($pdo, 'properties', 'reservation_expires_at', 'DATETIME NULL AFTER reservation_duration_unit');
+    ensure_property_column($pdo, 'properties', 'reserved_by_buyer_id', 'INT UNSIGNED NULL AFTER reservation_expires_at');
+    ensure_property_column($pdo, 'properties', 'reserved_request_id', 'INT UNSIGNED NULL AFTER reserved_by_buyer_id');
+    ensure_property_index($pdo, 'properties', 'properties_show_in_portfolio_index', 'show_in_portfolio');
+    ensure_property_index($pdo, 'properties', 'properties_reserved_by_buyer_id_index', 'reserved_by_buyer_id');
+    ensure_property_index($pdo, 'properties', 'properties_reserved_request_id_index', 'reserved_request_id');
+    ensure_property_index($pdo, 'properties', 'properties_reservation_expires_at_index', 'reservation_expires_at');
+}
+
+function ensure_property_column(PDO $pdo, string $table, string $column, string $definition): void
+{
+    $tableName = property_table_identifier($table);
+    $columnName = property_identifier($column);
+    $definition = property_quote_definition_identifiers($definition);
+
+    $statement = $pdo->prepare(
+        'SELECT COLUMN_NAME
+         FROM INFORMATION_SCHEMA.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE()
+           AND TABLE_NAME = :table_name
+           AND COLUMN_NAME = :column_name
+         LIMIT 1'
+    );
+    $statement->execute([
+        'table_name' => $table,
+        'column_name' => $column,
+    ]);
+
+    if ($statement->fetch()) {
+        return;
+    }
+
+    $pdo->exec("ALTER TABLE {$tableName} ADD COLUMN {$columnName} {$definition}");
+}
+
+function ensure_property_index(PDO $pdo, string $table, string $indexName, string $columns): void
+{
+    $tableName = property_table_identifier($table);
+    $indexIdentifier = property_identifier($indexName);
+    $columnList = property_identifier_list($columns);
+
+    $statement = $pdo->prepare(
+        'SELECT INDEX_NAME
+         FROM INFORMATION_SCHEMA.STATISTICS
+         WHERE TABLE_SCHEMA = DATABASE()
+           AND TABLE_NAME = :table_name
+           AND INDEX_NAME = :index_name
+         LIMIT 1'
+    );
+    $statement->execute([
+        'table_name' => $table,
+        'index_name' => $indexName,
+    ]);
+
+    if ($statement->fetch()) {
+        return;
+    }
+
+    $pdo->exec("ALTER TABLE {$tableName} ADD INDEX {$indexIdentifier} ({$columnList})");
+}
+
+function property_table_identifier(string $table): string
+{
+    $allowedTables = ['properties', 'property_images', 'property_leads'];
+
+    if (!in_array($table, $allowedTables, true)) {
+        throw new InvalidArgumentException('Invalid table name');
+    }
+
+    return property_identifier($table);
+}
+
+function property_identifier(string $identifier): string
+{
+    if (!preg_match('/^[A-Za-z0-9_]+$/', $identifier)) {
+        throw new InvalidArgumentException('Invalid SQL identifier');
+    }
+
+    return "`{$identifier}`";
+}
+
+function property_identifier_list(string $columns): string
+{
+    $quotedColumns = [];
+
+    foreach (explode(',', $columns) as $column) {
+        $quotedColumns[] = property_identifier(trim($column));
+    }
+
+    return implode(', ', $quotedColumns);
+}
+
+function property_quote_definition_identifiers(string $definition): string
+{
+    return preg_replace_callback('/\bAFTER\s+([A-Za-z0-9_]+)/i', function (array $matches): string {
+        return 'AFTER ' . property_identifier($matches[1]);
+    }, $definition) ?? $definition;
 }
 
 function generate_property_code(PDO $pdo): string
@@ -120,6 +228,10 @@ function validate_property_input(array $input): array
         'size' => trim((string) ($input['size'] ?? '')),
         'bedrooms' => (int) ($input['bedrooms'] ?? 0),
         'bathrooms' => (int) ($input['bathrooms'] ?? 0),
+        'show_in_portfolio' => !empty($input['show_in_portfolio']) ? 1 : 0,
+        'reservation_enabled' => !empty($input['reservation_enabled']) ? 1 : 0,
+        'reservation_duration_value' => (int) ($input['reservation_duration_value'] ?? 48),
+        'reservation_duration_unit' => strtolower(trim((string) ($input['reservation_duration_unit'] ?? 'hours'))),
     ];
 
     $errors = [];
@@ -144,8 +256,17 @@ function validate_property_input(array $input): array
         $errors[] = 'Price cannot be negative.';
     }
 
+    if ($data['reservation_duration_value'] <= 0) {
+        $errors[] = 'Reservation duration must be at least 1.';
+    }
+
+    if (!in_array($data['reservation_duration_unit'], ['hours', 'days'], true)) {
+        $errors[] = 'Select a valid reservation duration unit.';
+    }
+
     $data['bedrooms'] = $data['bedrooms'] > 0 ? $data['bedrooms'] : null;
     $data['bathrooms'] = $data['bathrooms'] > 0 ? $data['bathrooms'] : null;
+    $data['reservation_duration_value'] = max(1, $data['reservation_duration_value']);
 
     return [$data, $errors];
 }

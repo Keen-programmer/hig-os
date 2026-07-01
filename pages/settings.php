@@ -29,9 +29,17 @@ if (!$currentUser) {
 }
 
 $settings = get_all_settings($pdo);
+$settingsFormToken = generateFormToken('admin_settings');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = (string) ($_POST['action'] ?? '');
+    $submittedTab = trim((string) ($_POST['active_tab'] ?? 'general')) ?: 'general';
+    $settingsFormKey = 'admin_settings';
+
+    if (!validateFormToken($settingsFormKey, $_POST['form_token'] ?? null)) {
+        $errors[] = 'This form has already been submitted or expired. Please refresh and try again.';
+        $action = '';
+    }
 
     if ($action === 'save_system_settings') {
         $activeTab = trim((string) ($_POST['active_tab'] ?? 'general')) ?: 'general';
@@ -100,6 +108,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             update_setting($pdo, 'enable_email_notifications', $enableEmailNotifications);
             update_setting($pdo, 'enable_dashboard_notifications', $enableDashboardNotifications);
 
+            invalidateFormToken('admin_settings');
             header('Location: ' . app_url('pages/settings.php?saved=1&tab=' . urlencode($activeTab)));
             exit;
         }
@@ -150,6 +159,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             $_SESSION['name'] = $fullName;
+            invalidateFormToken('admin_settings');
             header('Location: ' . app_url('pages/settings.php?profile_saved=1&tab=profile'));
             exit;
         }
@@ -180,6 +190,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'id' => $currentUserId,
             ]);
 
+            invalidateFormToken('admin_settings');
             header('Location: ' . app_url('pages/settings.php?password_saved=1&tab=security'));
             exit;
         }
@@ -271,6 +282,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $testEmailResult = send_system_email_with_result($testEmail, 'HIG OS test email', "Hello,\n\nYour HIG OS SMTP settings are working.", true);
 
                 if ($testEmailResult['sent']) {
+                    invalidateFormToken('admin_settings');
                     header('Location: ' . app_url('pages/settings.php?test_email_sent=1&tab=notifications'));
                     exit;
                 } else {
@@ -281,6 +293,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                 }
             } else {
+                invalidateFormToken('admin_settings');
                 header('Location: ' . app_url('pages/settings.php?saved=1&tab=notifications'));
                 exit;
             }
@@ -387,7 +400,8 @@ require_once __DIR__ . '/../includes/header.php';
 
                 <div class="tab-content settings-tab-content">
                     <div class="tab-pane fade <?php echo $activeTab === 'general' ? 'show active' : ''; ?>" id="general-pane" role="tabpanel">
-                        <form method="post" enctype="multipart/form-data" action="<?php echo e(app_url('pages/settings.php')); ?>" class="settings-form">
+                        <form method="post" enctype="multipart/form-data" action="<?php echo e(app_url('pages/settings.php')); ?>" class="settings-form" data-prevent-double-submit>
+                            <input type="hidden" name="form_token" value="<?php echo e($settingsFormToken); ?>">
                             <input type="hidden" name="action" value="save_system_settings">
                             <input type="hidden" name="active_tab" value="general">
                             <div class="settings-section-heading">
@@ -463,7 +477,8 @@ require_once __DIR__ . '/../includes/header.php';
                     </div>
 
                     <div class="tab-pane fade <?php echo $activeTab === 'profile' ? 'show active' : ''; ?>" id="profile-pane" role="tabpanel">
-                        <form method="post" action="<?php echo e(app_url('pages/settings.php')); ?>" class="settings-form">
+                        <form method="post" action="<?php echo e(app_url('pages/settings.php')); ?>" class="settings-form" data-prevent-double-submit>
+                            <input type="hidden" name="form_token" value="<?php echo e($settingsFormToken); ?>">
                             <input type="hidden" name="action" value="save_profile">
                             <input type="hidden" name="active_tab" value="profile">
                             <div class="settings-section-heading">
@@ -495,7 +510,8 @@ require_once __DIR__ . '/../includes/header.php';
                     </div>
 
                     <div class="tab-pane fade <?php echo $activeTab === 'security' ? 'show active' : ''; ?>" id="security-pane" role="tabpanel">
-                        <form method="post" action="<?php echo e(app_url('pages/settings.php')); ?>" class="settings-form">
+                        <form method="post" action="<?php echo e(app_url('pages/settings.php')); ?>" class="settings-form" data-prevent-double-submit>
+                            <input type="hidden" name="form_token" value="<?php echo e($settingsFormToken); ?>">
                             <input type="hidden" name="action" value="change_password">
                             <input type="hidden" name="active_tab" value="security">
                             <div class="settings-section-heading">
@@ -524,7 +540,8 @@ require_once __DIR__ . '/../includes/header.php';
                     </div>
 
                     <div class="tab-pane fade <?php echo $activeTab === 'preferences' ? 'show active' : ''; ?>" id="preferences-pane" role="tabpanel">
-                        <form method="post" enctype="multipart/form-data" action="<?php echo e(app_url('pages/settings.php')); ?>" class="settings-form">
+                        <form method="post" enctype="multipart/form-data" action="<?php echo e(app_url('pages/settings.php')); ?>" class="settings-form" data-prevent-double-submit>
+                            <input type="hidden" name="form_token" value="<?php echo e($settingsFormToken); ?>">
                             <input type="hidden" name="action" value="save_system_settings">
                             <input type="hidden" name="active_tab" value="preferences">
                             <input type="hidden" name="company_name" value="<?php echo e((string) $settings['company_name']); ?>">
@@ -561,7 +578,8 @@ require_once __DIR__ . '/../includes/header.php';
                     </div>
 
                     <div class="tab-pane fade <?php echo $activeTab === 'notifications' ? 'show active' : ''; ?>" id="notifications-pane" role="tabpanel">
-                        <form method="post" action="<?php echo e(app_url('pages/settings.php')); ?>" class="settings-form">
+                        <form method="post" action="<?php echo e(app_url('pages/settings.php')); ?>" class="settings-form" data-prevent-double-submit>
+                            <input type="hidden" name="form_token" value="<?php echo e($settingsFormToken); ?>">
                             <input type="hidden" name="active_tab" value="notifications">
                             <div class="settings-section-heading">
                                 <span class="page-kicker">Email Configuration</span>

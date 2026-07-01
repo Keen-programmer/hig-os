@@ -338,37 +338,60 @@ function ensure_group_purchase_schema(PDO $pdo): void
 
 function ensure_group_purchase_column(PDO $pdo, string $table, string $column, string $definition): void
 {
-    if (!preg_match('/^[A-Za-z0-9_]+$/', $table) || !preg_match('/^[A-Za-z0-9_]+$/', $column)) {
-        return;
-    }
+    $tableName = group_purchase_table_identifier($table);
+    $columnName = group_purchase_identifier($column);
+    $definition = group_purchase_quote_definition_identifiers($definition);
 
-    $statement = $pdo->query("SHOW COLUMNS FROM {$table} LIKE " . $pdo->quote($column));
+    $statement = $pdo->prepare(
+        'SELECT COLUMN_NAME
+         FROM INFORMATION_SCHEMA.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE()
+           AND TABLE_NAME = ?
+           AND COLUMN_NAME = ?
+         LIMIT 1'
+    );
+    $statement->execute([$table, $column]);
 
     if (!$statement->fetch()) {
-        $pdo->exec("ALTER TABLE {$table} ADD COLUMN {$column} {$definition}");
+        $pdo->exec("ALTER TABLE {$tableName} ADD COLUMN {$columnName} {$definition}");
     }
 }
 
 function ensure_group_purchase_index(PDO $pdo, string $table, string $indexName, string $column): void
 {
-    if (!preg_match('/^[A-Za-z0-9_]+$/', $table) || !preg_match('/^[A-Za-z0-9_]+$/', $indexName) || !preg_match('/^[A-Za-z0-9_]+$/', $column)) {
-        return;
-    }
+    $tableName = group_purchase_table_identifier($table);
+    $indexIdentifier = group_purchase_identifier($indexName);
+    $columnName = group_purchase_identifier($column);
 
-    $statement = $pdo->query("SHOW INDEX FROM {$table} WHERE Key_name = " . $pdo->quote($indexName));
+    $statement = $pdo->prepare(
+        'SELECT INDEX_NAME
+         FROM INFORMATION_SCHEMA.STATISTICS
+         WHERE TABLE_SCHEMA = DATABASE()
+           AND TABLE_NAME = ?
+           AND INDEX_NAME = ?
+         LIMIT 1'
+    );
+    $statement->execute([$table, $indexName]);
 
     if (!$statement->fetch()) {
-        $pdo->exec("ALTER TABLE {$table} ADD INDEX {$indexName} ({$column})");
+        $pdo->exec("ALTER TABLE {$tableName} ADD INDEX {$indexIdentifier} ({$columnName})");
     }
 }
 
 function ensure_group_purchase_enum_value(PDO $pdo, string $table, string $column, string $value): void
 {
-    if (!preg_match('/^[A-Za-z0-9_]+$/', $table) || !preg_match('/^[A-Za-z0-9_]+$/', $column)) {
-        return;
-    }
+    $tableName = group_purchase_table_identifier($table);
+    $columnName = group_purchase_identifier($column);
 
-    $statement = $pdo->query("SHOW COLUMNS FROM {$table} LIKE " . $pdo->quote($column));
+    $statement = $pdo->prepare(
+        'SELECT COLUMN_TYPE AS Type
+         FROM INFORMATION_SCHEMA.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE()
+           AND TABLE_NAME = ?
+           AND COLUMN_NAME = ?
+         LIMIT 1'
+    );
+    $statement->execute([$table, $column]);
     $definition = $statement->fetch();
     $type = (string) ($definition['Type'] ?? '');
 
@@ -380,7 +403,42 @@ function ensure_group_purchase_enum_value(PDO $pdo, string $table, string $colum
     $values = array_map(fn($item) => str_replace("\\'", "'", $item), $matches[1] ?? []);
     $values[] = $value;
     $enum = implode(',', array_map(fn($item) => $pdo->quote($item), array_values(array_unique($values))));
-    $pdo->exec("ALTER TABLE {$table} MODIFY {$column} ENUM({$enum}) NOT NULL DEFAULT 'Submitted'");
+    $pdo->exec("ALTER TABLE {$tableName} MODIFY {$columnName} ENUM({$enum}) NOT NULL DEFAULT 'Submitted'");
+}
+
+function group_purchase_table_identifier(string $table): string
+{
+    $allowedTables = [
+        'group_contributors',
+        'group_purchases',
+        'group_users',
+        'project_stage_updates',
+        'single_buyer_requests',
+        'turnkey_project_stages',
+        'users',
+    ];
+
+    if (!in_array($table, $allowedTables, true)) {
+        throw new InvalidArgumentException('Invalid table name');
+    }
+
+    return group_purchase_identifier($table);
+}
+
+function group_purchase_identifier(string $identifier): string
+{
+    if (!preg_match('/^[A-Za-z0-9_]+$/', $identifier)) {
+        throw new InvalidArgumentException('Invalid SQL identifier');
+    }
+
+    return "`{$identifier}`";
+}
+
+function group_purchase_quote_definition_identifiers(string $definition): string
+{
+    return preg_replace_callback('/\bAFTER\s+([A-Za-z0-9_]+)/i', function (array $matches): string {
+        return 'AFTER ' . group_purchase_identifier($matches[1]);
+    }, $definition) ?? $definition;
 }
 
 function ensure_admin_reset_columns(PDO $pdo): void
@@ -863,9 +921,10 @@ function log_group_purchase(PDO $pdo, int $groupPurchaseId, ?int $userId, string
 
 function sync_property_status_from_group_purchase(PDO $pdo, int $propertyId, ?int $userId = null): string
 {
-    $propertyStatement = $pdo->prepare('SELECT status FROM properties WHERE id = :id LIMIT 1');
+    $propertyStatement = $pdo->prepare('SELECT status, reserved_request_id FROM properties WHERE id = :id LIMIT 1');
     $propertyStatement->execute(['id' => $propertyId]);
-    $currentStatus = (string) $propertyStatement->fetchColumn();
+    $property = $propertyStatement->fetch();
+    $currentStatus = (string) ($property['status'] ?? '');
 
     if ($currentStatus === '') {
         return '';
@@ -943,6 +1002,10 @@ function sync_property_status_from_group_purchase(PDO $pdo, int $propertyId, ?in
                 $logGroupPurchaseId = (int) $groupPurchase['id'];
                 break;
             }
+        }
+
+        if ($currentStatus === 'Reserved' && !empty($property['reserved_request_id'])) {
+            return $currentStatus;
         }
     }
 

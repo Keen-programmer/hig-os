@@ -5,6 +5,8 @@ $buyer = require_single_buyer_user($pdo);
 
 $errors = [];
 $success = '';
+$flashMessages = get_flash_messages();
+$formKey = 'single_buyer_profile_' . (int) $buyer['id'];
 $old = [
     'full_name' => (string) $buyer['full_name'],
     'email' => (string) $buyer['email'],
@@ -17,6 +19,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'email' => strtolower(trim((string) ($_POST['email'] ?? ''))),
         'phone' => trim((string) ($_POST['phone'] ?? '')),
     ];
+
+    if (!validateFormToken($formKey, $_POST['form_token'] ?? null)) {
+        $errors[] = 'This form has already been submitted or expired. Please refresh and try again.';
+    }
 
     if ($old['full_name'] === '') {
         $errors[] = 'Full name is required.';
@@ -49,7 +55,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ]);
         $_SESSION['single_buyer_name'] = $old['full_name'];
         $_SESSION['single_buyer_email'] = $old['email'];
-        $success = 'Profile updated successfully.';
+        invalidateFormToken($formKey);
+        set_flash_message('success', 'Profile updated successfully.');
+        header('Location: ' . app_url('single_buyer/profile.php'));
+        exit;
     }
 }
 
@@ -61,9 +70,11 @@ require_once __DIR__ . '/includes/header.php';
 </header>
 
 <section class="single-panel">
+    <?php foreach ($flashMessages as $flash): ?><div class="alert alert-<?php echo e((string) ($flash['type'] ?? 'info')); ?>"><?php echo e((string) ($flash['message'] ?? '')); ?></div><?php endforeach; ?>
     <?php if ($success !== ''): ?><div class="alert alert-success"><?php echo e($success); ?></div><?php endif; ?>
     <?php foreach ($errors as $error): ?><div class="alert alert-danger"><?php echo e($error); ?></div><?php endforeach; ?>
-    <form method="post" action="<?php echo e(app_url('single_buyer/profile.php')); ?>" class="single-form-grid">
+    <form method="post" action="<?php echo e(app_url('single_buyer/profile.php')); ?>" class="single-form-grid" data-prevent-double-submit>
+        <?php echo form_token_input($formKey); ?>
         <div class="single-form-section">
             <h2>Account Details</h2>
             <label class="form-label" for="full_name">Full Name</label>

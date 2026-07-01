@@ -4,12 +4,15 @@ require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_auth();
 require_once __DIR__ . '/../includes/group_purchase_helpers.php';
+require_once __DIR__ . '/../includes/single_buyer_helpers.php';
 
 if (!$pdo instanceof PDO) {
     exit('Database connection failed. Please check your configuration.');
 }
 
 ensure_group_purchase_schema($pdo);
+ensure_single_buyer_schema($pdo);
+single_buyer_release_expired_reservations($pdo);
 sync_all_group_purchase_property_statuses($pdo, (int) $_SESSION['user_id']);
 $errors = [];
 $success = '';
@@ -86,9 +89,14 @@ $totalProperties = (int) $countStatement->fetchColumn();
 $totalPages = max(1, (int) ceil($totalProperties / $perPage));
 
 $propertyStatement = $pdo->prepare(
-    "SELECT properties.*, users.name AS created_by_name
+    "SELECT properties.*, users.name AS created_by_name,
+            group_users.full_name AS reserved_buyer_name,
+            single_buyer_requests.title AS reserved_request_title,
+            single_buyer_requests.status AS reserved_request_status
      FROM properties
      LEFT JOIN users ON users.id = properties.created_by
+     LEFT JOIN group_users ON group_users.id = properties.reserved_by_buyer_id
+     LEFT JOIN single_buyer_requests ON single_buyer_requests.id = properties.reserved_request_id
      {$whereSql}
      ORDER BY properties.created_at DESC
      LIMIT :limit OFFSET :offset"
@@ -102,6 +110,7 @@ $propertyStatement->bindValue(':limit', $perPage, PDO::PARAM_INT);
 $propertyStatement->bindValue(':offset', $offset, PDO::PARAM_INT);
 $propertyStatement->execute();
 $properties = $propertyStatement->fetchAll();
+$waitlistCounts = single_buyer_property_waitlist_counts($pdo, array_map(static fn(array $property): int => (int) $property['id'], $properties));
 
 require_once __DIR__ . '/../includes/header.php';
 ?>
@@ -222,6 +231,16 @@ require_once __DIR__ . '/../includes/header.php';
                                         <span><?php echo e($property['property_type']); ?></span>
                                         <?php if (!empty($property['size'])): ?><span><?php echo e($property['size']); ?></span><?php endif; ?>
                                     </div>
+                                    <div class="property-meta">
+                                        <span>Timer: <?php echo (int) ($property['reservation_enabled'] ?? 1) === 1 ? e((string) (($property['reservation_duration_value'] ?? 48) . ' ' . ($property['reservation_duration_unit'] ?? 'hours'))) : 'Disabled'; ?></span>
+                                        <span>Waitlist: <?php echo number_format((int) ($waitlistCounts[(int) $property['id']] ?? 0)); ?></span>
+                                    </div>
+                                    <?php if (($property['status'] ?? '') === 'Reserved'): ?>
+                                        <small class="text-muted d-block">
+                                            Reserved buyer: <?php echo !empty($property['reserved_buyer_name']) ? e((string) $property['reserved_buyer_name']) : '-'; ?>
+                                            <?php echo !empty($property['reservation_expires_at']) ? ' - Expires ' . e(date('M j, Y g:i A', strtotime((string) $property['reservation_expires_at']))) : ''; ?>
+                                        </small>
+                                    <?php endif; ?>
                                     <div class="property-card-footer">
                                         <strong><?php echo e(format_property_money($property['price'])); ?></strong>
                                         <div class="btn-group btn-group-sm">
@@ -246,6 +265,8 @@ require_once __DIR__ . '/../includes/header.php';
                                     <th>Location</th>
                                     <th>Price</th>
                                     <th>Status</th>
+                                    <th>Reservation</th>
+                                    <th>Waitlist</th>
                                     <th>Created</th>
                                     <th class="text-end">Actions</th>
                                 </tr>
@@ -253,7 +274,7 @@ require_once __DIR__ . '/../includes/header.php';
                             <tbody>
                                 <?php if ($properties === []): ?>
                                     <tr>
-                                        <td colspan="7" class="text-center text-muted py-4">No properties found.</td>
+                                        <td colspan="9" class="text-center text-muted py-4">No properties found.</td>
                                     </tr>
                                 <?php endif; ?>
 
@@ -267,6 +288,19 @@ require_once __DIR__ . '/../includes/header.php';
                                         <td><?php echo e($property['location']); ?></td>
                                         <td><?php echo e(format_property_money($property['price'])); ?></td>
                                         <td><span class="badge <?php echo e(property_status_badge_class($property['status'])); ?>"><?php echo e($property['status']); ?></span></td>
+                                        <td>
+                                            <span><?php echo (int) ($property['reservation_enabled'] ?? 1) === 1 ? e((string) (($property['reservation_duration_value'] ?? 48) . ' ' . ($property['reservation_duration_unit'] ?? 'hours'))) : 'Disabled'; ?></span>
+                                            <?php if (($property['status'] ?? '') === 'Reserved'): ?>
+                                                <small class="d-block text-muted">
+                                                    <?php echo !empty($property['reserved_buyer_name']) ? e((string) $property['reserved_buyer_name']) : 'Buyer not linked'; ?>
+                                                    <?php echo !empty($property['reservation_expires_at']) ? ' - ' . e(date('M j, Y g:i A', strtotime((string) $property['reservation_expires_at']))) : ''; ?>
+                                                </small>
+                                                <?php if (!empty($property['reserved_request_id'])): ?>
+                                                    <a class="small" href="<?php echo e(app_url('pages/single_buyer_request_view.php?id=' . (int) $property['reserved_request_id'])); ?>">Request #<?php echo (int) $property['reserved_request_id']; ?></a>
+                                                <?php endif; ?>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td><?php echo number_format((int) ($waitlistCounts[(int) $property['id']] ?? 0)); ?></td>
                                         <td><?php echo e(date('M j, Y', strtotime($property['created_at']))); ?></td>
                                         <td class="text-end">
                                             <div class="btn-group btn-group-sm">
